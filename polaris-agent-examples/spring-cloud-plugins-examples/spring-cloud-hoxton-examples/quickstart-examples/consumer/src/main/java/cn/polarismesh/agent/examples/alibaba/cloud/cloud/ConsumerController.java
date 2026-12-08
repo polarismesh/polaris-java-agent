@@ -18,16 +18,24 @@
 package cn.polarismesh.agent.examples.alibaba.cloud.cloud;
 
 
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.RestTemplate;
 
 
@@ -64,13 +72,25 @@ public class ConsumerController {
 	}
 
 	@GetMapping("/echo/{str}")
-	public ResponseEntity<String> rest(@PathVariable String str) {
-		ResponseEntity<String> response = template.getForEntity("http://service-provider-hoxton/echo/" + str,
-				String.class);
-		LOG.info("response:{}", response);
-		return response;
-	}
+	public ResponseEntity<String> rest(@RequestHeader Map<String, String> headerMap, @PathVariable String str) {
+		String url = "http://service-provider-hoxton/echo/" + str ;
 
+		HttpHeaders headers = new HttpHeaders();
+		for (Map.Entry<String, String> entry : headerMap.entrySet()) {
+			headers.add(entry.getKey(), entry.getValue());
+		}
+
+		// 创建 HttpEntity 实例并传入 HttpHeaders
+		HttpEntity<String> entity = new HttpEntity<>(headers);
+
+		// 使用 exchange 方法发送 GET 请求，并获取响应
+		try {
+			return template.exchange(url, HttpMethod.GET, entity, String.class);
+		}
+		catch (HttpClientErrorException | HttpServerErrorException httpClientErrorException) {
+			return new ResponseEntity<>(httpClientErrorException.getResponseBodyAsString(), httpClientErrorException.getStatusCode());
+		}
+	}
 	@GetMapping("/feign/circuitBreak/fallbackFromCode")
 	public String circuitBreakFeignFallbackFromCode() {
 		return consumerServiceWithFallback.circuitBreak();
