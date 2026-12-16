@@ -24,14 +24,19 @@ import java.util.List;
 import java.util.Map;
 
 import cn.polarismesh.agent.core.common.utils.ReflectionUtils;
+import com.tencent.cloud.common.util.ApplicationContextAwareUtils;
 import org.junit.Test;
 import org.springframework.boot.EnvironmentPostProcessor;
 import org.springframework.boot.context.config.ConfigDataLoader;
 import org.springframework.boot.context.config.ConfigDataLocationResolver;
+import org.springframework.context.ApplicationContextInitializer;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.core.io.support.SpringFactoriesLoader;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 public class SpringFactoriesLoaderInterceptorTest {
@@ -54,6 +59,27 @@ public class SpringFactoriesLoaderInterceptorTest {
                 "com.tencent.cloud.polaris.config.configdata.PolarisConfigDataLoader"));
         assertFalse(result.containsKey("org.springframework.boot.env.EnvironmentPostProcessor"));
         assertTrue(factories.isEmpty());
+    }
+
+    @Test
+    public void initializesSctContextBeforeRefresh() throws Exception {
+        SpringFactoriesLoader loader = createLoader(Collections.emptyMap());
+        new SpringFactoriesLoaderInterceptor().after(loader, new Object[0], null, null);
+
+        ApplicationContextAwareUtils initializer = loader.load(ApplicationContextInitializer.class).stream()
+                .filter(ApplicationContextAwareUtils.class::isInstance)
+                .map(ApplicationContextAwareUtils.class::cast)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Missing SCT context initializer"));
+        ConfigurableApplicationContext previousContext =
+                (ConfigurableApplicationContext) ApplicationContextAwareUtils.getApplicationContext();
+        try (GenericApplicationContext context = new GenericApplicationContext()) {
+            initializer.initialize(context);
+            assertSame(context, ApplicationContextAwareUtils.getApplicationContext());
+            assertFalse(context.isActive());
+        } finally {
+            initializer.initialize(previousContext);
+        }
     }
 
     @Test

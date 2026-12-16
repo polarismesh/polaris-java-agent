@@ -44,6 +44,7 @@ import org.springframework.core.type.classreading.CachingMetadataReaderFactory;
 import org.springframework.core.type.classreading.MetadataReaderFactory;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -69,7 +70,7 @@ public class SpringFrameworkCompatibilityTest {
         new ConfigurationParserInterceptor().after(parser, new Object[]{candidates}, null, null);
 
         assertTrue(registry.containsBeanDefinition("metadataAutoConfiguration"));
-        assertTrue(registry.containsBeanDefinition("applicationContextAwareUtils"));
+        assertFalse(registry.containsBeanDefinition("applicationContextAwareUtils"));
         assertTrue(registry.containsBeanDefinition("polarisAsyncPropertiesAutoConfiguration"));
         assertEquals("com.tencent.cloud.common.metadata.config.MetadataAutoConfiguration",
                 registry.getBeanDefinition("metadataAutoConfiguration").getBeanClassName());
