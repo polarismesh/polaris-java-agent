@@ -8,8 +8,8 @@ if [ $# -gt 0 ]; then
 fi
 
 # workdir root
-version=$(xmllint --xpath "//*[local-name()='project']/*[local-name()='properties']/*[local-name()='revision']/text()" ../../pom.xml)
-echo "${version}" > version.txt
+agent_version=$(xmllint --xpath "//*[local-name()='project']/*[local-name()='properties']/*[local-name()='revision']/text()" ../../pom.xml)
+echo "${agent_version}" > version.txt
 
 cd ../..
 workdir=$(pwd)
@@ -53,10 +53,10 @@ for docker_file in ${docker_files}; do
     fi
     echo "jar file path is ${filename}"
 
-    version=$(xmllint --xpath "//*[local-name()='project']/*[local-name()='version']/text()" pom.xml)
+    version=$(xmllint --xpath "//*[local-name()='project']/*[local-name()='version']/text()" pom.xml 2>/dev/null || true)
     if [ -z "${version}" ]; then
-          echo "version not defined, skip"
-          continue
+          version="${agent_version}"
+          echo "version not defined in pom.xml, use agent version ${version}"
     fi
 
     filename=${filename##*/}
